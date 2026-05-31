@@ -83,8 +83,25 @@ function getFirstValue(wasm, tio, fields) {
 function oleObjectReport(wasm, item, label, heap) {
   const dataSize = Number(getFirstValue(wasm, item.tio, ['data_size', 'dataSize']) || 0);
   const handle = getFirstValue(wasm, item.tio, ['handle', 'entity_handle', 'objid']);
-  const oleClient = getFirstValue(wasm, item.tio, ['ole_client', 'oleClient']);
-  const oleObjectType = getFirstValue(wasm, item.tio, ['ole_object_type', 'oleObjectType']);
+  const oleClient = getFirstValue(wasm, item.tio, [
+    'oleclient',
+    'ole_client',
+    'oleClient',
+    'source_application',
+    'sourceApplication',
+    'ole_source_application',
+    'oleSourceApplication',
+  ]);
+  const oleObjectType = getFirstValue(wasm, item.tio, ['ole_object_type', 'oleObjectType', 'type']);
+  const olePrintQuality = getFirstValue(wasm, item.tio, [
+    'print_quality',
+    'printQuality',
+    'ole_print_quality',
+    'olePrintQuality',
+    'ole_quality',
+    'oleQuality',
+    'quality',
+  ]);
   const dataFields = ['data', 'binaryData', 'binary_data', 'ole_data'];
   const prefixes = dataFields
     .map((field) => ({ field, prefix: binFieldToBuffer(dynField(wasm, item.tio, field)) }))
@@ -124,6 +141,7 @@ function oleObjectReport(wasm, item, label, heap) {
     dataSize,
     oleClient,
     oleObjectType,
+    olePrintQuality,
     prefixLengths: prefixes.map((entry) => ({ field: entry.field, length: entry.prefix.length })),
     binaryCandidates: candidates,
   };

@@ -69,11 +69,12 @@ if (-not (Test-Path -LiteralPath $scriptDest)) {
   throw "Expected app\bin\cad-image-extractor.js was not copied: $scriptDest"
 }
 
+$expectedVersion = (Get-Content -LiteralPath (Join-Path $root "package.json") -Raw | ConvertFrom-Json).version
 $versionText = (& $exePath --version 2>&1 | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) {
   throw "cad-image-extractor.exe --version failed: $versionText"
 }
-if ($versionText -notmatch "^cad-image-extractor\s+0\.1\.0$") {
+if ($versionText -notmatch "^cad-image-extractor\s+$([regex]::Escape($expectedVersion))$") {
   throw "Unexpected version output: $versionText"
 }
 

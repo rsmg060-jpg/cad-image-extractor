@@ -13,7 +13,9 @@ This is an independent external tool. Applications that use it should call the u
 - Writes a machine-readable `manifest.json`.
 - Writes troubleshooting reports: `dwg-objects-report.json` and `failures.json`.
 - Uses `--valid-only` to avoid writing files that only look like images by extension but cannot be decoded by header and dimensions.
-- Keeps the best raster candidate for each OLE object by default, reducing duplicate preview/mask images from the same pasted object.
+- Exports one validated representative image for each OLE `Picture(...)` object in `oleObjects[].imageCandidates[]`, while keeping candidate counts in the manifest for troubleshooting.
+- Optional `--magick <path>` enables stricter JPEG validation and OLE metafile rendering. When an OLE object stores its visible picture as a Windows Metafile presentation, the extractor renders that presentation to PNG and prefers it as the representative image.
+- Treats the input DWG/DXF as read-only. The extractor never repairs, saves, rewrites, or overwrites the source drawing; it rejects output or manifest paths that point at the input file.
 
 ## License
 
@@ -28,12 +30,12 @@ See:
 
 ```powershell
 cad-image-extractor --version
-cad-image-extractor extract --input "E:\path\file.dwg" --out "D:\out" --manifest "D:\out\manifest.json" --valid-only
+cad-image-extractor extract --input "E:\path\file.dwg" --out "D:\out" --manifest "D:\out\manifest.json" --valid-only --magick "C:\tools\imagemagick\magick.exe"
 ```
 
 Output files:
 
-- `manifest.json`: machine-readable output list. Consumers should read `outputs[].path`.
+- `manifest.json`: machine-readable report. Consumers should use `schemaVersion: 2`, read representative OLE images from `oleObjects[].imageCandidates[]`, and read copied `IMAGEDEF` references from `imageDefs[].copiedPath`.
 - `dwg-objects-report.json`: object statistics and diagnostic details.
 - `failures.json`: objects that could not be decoded directly.
 - `extracted\*.png|jpg|bmp|gif|webp`: validated raster images.
@@ -55,7 +57,8 @@ Extract images from a DWG file:
   --input "E:\path\file.dwg" `
   --out "$env:TEMP\cad-extract-output" `
   --manifest "$env:TEMP\cad-extract-output\manifest.json" `
-  --valid-only
+  --valid-only `
+  --magick "C:\tools\imagemagick\magick.exe"
 ```
 
 Extracted images will be written to:
@@ -131,5 +134,9 @@ dist\
 
 - DWG parsing is provided by `@mlightcad/libredwg-web`.
 - OLE Compound stream parsing is provided by `cfb`.
-- EMF/WMF and other non-raster formats may be reported as suspicious formats but are not emitted as normal extracted images.
+- OLE `Picture (Metafile)` objects can be rendered through ImageMagick when `--magick` is provided. Rendered metafiles are capped to a 2400px long edge so large drawings do not create oversized imports.
+- OLE `Picture (Device Independent Bitmap)` objects continue to use the directly decoded DIB/BMP path.
+- OLE source application and print quality are copied into the diagnostic report when the DWG reader exposes them. They are diagnostics only; extraction still follows actual bytes found in the OLE stream.
+- When the OLE source application says `Picture (Metafile)` or `Picture (Device Independent Bitmap)`, the extractor records `presentationHint` and uses it only to choose a technical representative for that OLE object. `Picture (Metafile)` prefers rendered PNG, `Picture (Device Independent Bitmap)` prefers DIB/BMP, and ambiguous OLE objects prefer larger decoded candidates. If the object field only says `OLE`, the extractor also checks the first part of the OLE payload for full `StaticMetafile` / `Metafile` / `StaticDib` / `Device Independent Bitmap` / `Bitmap` strings. Consumers should still validate paths and decoded image bytes before importing.
+- Source drawing safety is a hard rule: do not add AutoCAD repair/save workflows here. If an externally repaired DWG extracts differently, that is because the user changed the source file outside this tool.
 - Some CAD files contain OLE objects that do not include directly decodable raster bytes. Those objects are recorded in `failures.json` and may require a render-and-crop fallback in a separate workflow.

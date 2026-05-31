@@ -1,6 +1,6 @@
 {
   "name": "cad-image-extractor",
-  "version": "0.1.0",
+  "version": "0.1.6",
   "description": "Standalone GPL DWG/DXF OLE and IMAGEDEF image extractor for external CLI use.",
   "license": "GPL-3.0-only",
   "type": "module",

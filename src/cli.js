@@ -18,7 +18,7 @@ function usage() {
     '',
     'Usage:',
     '  cad-image-extractor --version',
-    '  cad-image-extractor extract --input <dwg|dxf> --out <dir> [--manifest <path>] [--valid-only]',
+    '  cad-image-extractor extract --input <dwg|dxf> --out <dir> [--manifest <path>] [--valid-only] [--magick <path>]',
   ].join('\n');
 }
 
@@ -57,6 +57,7 @@ export function parseArgs(argv) {
     if (key === 'input') options.inputPath = value;
     else if (key === 'out') options.outputDir = value;
     else if (key === 'manifest') options.manifestPath = value;
+    else if (key === 'magick') options.magickPath = value;
     else throw new CliError(`Unknown option: ${token}`);
   }
 
@@ -84,6 +85,7 @@ export async function runCli(argv, io) {
     outputDir: parsed.outputDir,
     manifestPath: parsed.manifestPath,
     validOnly: parsed.validOnly,
+    magickPath: parsed.magickPath,
   });
 
   io.stdout.write(`${JSON.stringify({
